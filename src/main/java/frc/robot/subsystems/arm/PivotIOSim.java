@@ -19,7 +19,7 @@ import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj.simulation.DCMotorSim;
 import frc.robot.structure.structureOutput;
 
-public class ArmIOSim implements ArmIO {
+public class PivotIOSim implements PivotIO {
 
   private static final DCMotor pivotGearbox = DCMotor.getKrakenX60Foc(2);
   private final DCMotorSim armSim;
@@ -35,7 +35,7 @@ public class ArmIOSim implements ArmIO {
 
   private Voltage appliedVolts = Volts.of(0.0);
 
-  public ArmIOSim() {
+  public PivotIOSim() {
     armSim =
         new DCMotorSim(
             LinearSystemId.createDCMotorSystem(
@@ -61,7 +61,7 @@ public class ArmIOSim implements ArmIO {
 
     structureOutput.setPivotAngle(pivotPosition);
 
-    inputs.motorConnected = true;
+    inputs.pivotMotorConnected = true;
     inputs.pivotAngle = pivotPosition;
     inputs.pivotVelocity = pivotVelocity;
     inputs.pivotMotorVoltage = appliedVolts;

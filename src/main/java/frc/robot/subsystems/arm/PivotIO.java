@@ -11,10 +11,10 @@ import edu.wpi.first.units.measure.Current;
 import edu.wpi.first.units.measure.Voltage;
 import org.littletonrobotics.junction.AutoLog;
 
-public interface ArmIO {
+public interface PivotIO {
   @AutoLog
   public static class ArmIOInputs {
-    public boolean motorConnected = false;
+    public boolean pivotMotorConnected = false;
     public Angle pivotAngle = Radians.of(0.0);
     public AngularVelocity pivotVelocity = RadiansPerSecond.of(0.0);
     public Voltage pivotMotorVoltage = Volts.of(0.0);

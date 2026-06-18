@@ -8,6 +8,8 @@
 package frc.robot;
 
 import static edu.wpi.first.units.Units.Degrees;
+import static edu.wpi.first.units.Units.Meters;
+import static edu.wpi.first.units.Units.Radians;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -21,9 +23,10 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.commands.DriveCommands;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.arm.Arm;
-import frc.robot.subsystems.arm.ArmIO;
-import frc.robot.subsystems.arm.ArmIOReal;
-import frc.robot.subsystems.arm.ArmIOSim;
+import frc.robot.subsystems.arm.PivotIO;
+import frc.robot.subsystems.arm.PivotIOSim;
+import frc.robot.subsystems.arm.TelescopeIO;
+import frc.robot.subsystems.arm.TelescopeIOSim;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.drive.GyroIO;
 import frc.robot.subsystems.drive.GyroIOPigeon2;
@@ -82,7 +85,7 @@ public class RobotContainer {
         // new ModuleIOTalonFXS(TunerConstants.BackLeft),
         // new ModuleIOTalonFXS(TunerConstants.BackRight));
 
-        arm = new Arm(new ArmIOReal());
+        arm = new Arm(new PivotIO() {}, new TelescopeIO() {});
         break;
 
       case SIM:
@@ -95,7 +98,7 @@ public class RobotContainer {
                 new ModuleIOSim(TunerConstants.BackLeft),
                 new ModuleIOSim(TunerConstants.BackRight));
 
-        arm = new Arm(new ArmIOSim());
+        arm = new Arm(new PivotIOSim(), new TelescopeIOSim());
         break;
 
       default:
@@ -108,7 +111,7 @@ public class RobotContainer {
                 new ModuleIO() {},
                 new ModuleIO() {});
 
-        arm = new Arm(new ArmIO() {});
+        arm = new Arm(new PivotIO() {}, new TelescopeIO() {});
         break;
     }
 
@@ -174,10 +177,11 @@ public class RobotContainer {
                     drive)
                 .ignoringDisable(true));
 
-    controller.y().onTrue(Commands.runOnce(() -> arm.setPivotAngle(Degrees.of(90))));
+    controller.y().onTrue(Commands.runOnce(() -> {arm.setTelescopeLengthSetpoint(Meters.of(1.0));
+    arm.setPivotAngle(Degrees.of(90.0));}));
 
-    controller.y().onFalse(Commands.runOnce(() -> arm.setPivotAngle(Degrees.of(0))));
-  }
+    controller.y().onFalse(Commands.runOnce(() -> {arm.setTelescopeLengthSetpoint(Meters.of(0.0));
+    arm.setPivotAngle(Degrees.of(0.0));}));  }
 
   /**
    * Use this to pass the autonomous command to the main {@link Robot} class.

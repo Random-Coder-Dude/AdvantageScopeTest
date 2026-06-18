@@ -1,45 +1,73 @@
 package frc.robot.subsystems.arm;
 
+import static edu.wpi.first.units.Units.Meters;
 import static edu.wpi.first.units.Units.Radians;
 
 import edu.wpi.first.units.measure.Angle;
+import edu.wpi.first.units.measure.Distance;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
 
 public class Arm extends SubsystemBase {
 
-  private final ArmIO io;
-  private final ArmIOInputsAutoLogged inputs = new ArmIOInputsAutoLogged();
+  private final PivotIO pivotIO;
+  private final ArmIOInputsAutoLogged pivotInputs = new ArmIOInputsAutoLogged();
 
-  private Angle targetAngle = Radians.of(0.0);
+  private final TelescopeIO telescopeIO;
+  private final TelescopeIOInputsAutoLogged telescopeInputs = new TelescopeIOInputsAutoLogged();
 
-  public Arm(ArmIO io) {
-    this.io = io;
+  private Angle pivotAngleSetpoint = Radians.of(0.0);
+  private Distance telescopeLengthSetpoint = Meters.of(0.0);
+
+  public Arm(PivotIO pivot, TelescopeIO telescope) {
+    this.pivotIO = pivot;
+    this.telescopeIO = telescope;
   }
 
   public void periodic() {
-    io.updateInputs(inputs);
-    Logger.processInputs("Arm", inputs);
+    pivotIO.updateInputs(pivotInputs);
+    telescopeIO.updateInputs(telescopeInputs);
+    Logger.processInputs("Telescope", telescopeInputs);
+    Logger.processInputs("Pivot", pivotInputs);
 
-    io.setPivotPosition(targetAngle);
+    pivotIO.setPivotPosition(pivotAngleSetpoint);
+    telescopeIO.setTelescopeLength(telescopeLengthSetpoint);
   }
 
   public void setPivotAngle(Angle angle) {
-    targetAngle = angle;
+    pivotAngleSetpoint = angle;
   }
 
   public void addPivotAngle(Angle delta) {
-    targetAngle = targetAngle.plus(delta);
+    pivotAngleSetpoint = pivotAngleSetpoint.plus(delta);
+  }
+
+  public void setTelescopeLengthSetpoint(Distance extension) {
+    telescopeLengthSetpoint = extension;
+  }
+
+  public void addTelescopeLength(Distance delta) {
+    telescopeLengthSetpoint = telescopeLengthSetpoint.plus(delta);
   }
 
   @AutoLogOutput(key = "Arm/Pivot Target Angle")
-  public double getTargetAngle() {
-    return targetAngle.in(Radians);
+  public double getPivotTargetAngle() {
+    return pivotAngleSetpoint.in(Radians);
   }
 
   @AutoLogOutput(key = "Arm/Pivot Real Position")
-  public double getPositionAngle() {
-    return inputs.pivotAngle.in(Radians);
+  public double getPivotPositionAngle() {
+    return pivotInputs.pivotAngle.in(Radians);
+  }
+
+  @AutoLogOutput(key = "Arm/Telescope Target Distance")
+  public double getTelescopeTargetLength() {
+    return telescopeLengthSetpoint.in(Meters);
+  }
+
+  @AutoLogOutput(key = "Arm/Pivot Real Position")
+  public double getTelescopePositionLength() {
+    return telescopeInputs.telescopePosition.in(Meters);
   }
 }

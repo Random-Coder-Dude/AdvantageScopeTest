@@ -7,6 +7,8 @@
 
 package frc.robot;
 
+import static edu.wpi.first.units.Units.Degrees;
+
 import com.pathplanner.lib.auto.AutoBuilder;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -172,7 +174,9 @@ public class RobotContainer {
                     drive)
                 .ignoringDisable(true));
 
-    controller.y().whileTrue(Commands.runOnce(() -> arm.addAngleRotations(1)).repeatedly());
+    controller.y().onTrue(Commands.runOnce(() -> arm.setPivotAngle(Degrees.of(90))));
+
+    controller.y().onFalse(Commands.runOnce(() -> arm.setPivotAngle(Degrees.of(0))));
   }
 
   /**

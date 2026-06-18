@@ -1,69 +1,81 @@
 package frc.robot.subsystems.arm;
 
+import static edu.wpi.first.units.Units.Amps;
+import static edu.wpi.first.units.Units.KilogramSquareMeters;
+import static edu.wpi.first.units.Units.Radians;
+import static edu.wpi.first.units.Units.RadiansPerSecond;
+import static edu.wpi.first.units.Units.RadiansPerSecondPerSecond;
+import static edu.wpi.first.units.Units.Volts;
+
 import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.controller.PIDController;
+import edu.wpi.first.math.controller.ProfiledPIDController;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.system.plant.LinearSystemId;
+import edu.wpi.first.math.trajectory.TrapezoidProfile.Constraints;
+import edu.wpi.first.math.trajectory.TrapezoidProfile.State;
+import edu.wpi.first.units.measure.Angle;
+import edu.wpi.first.units.measure.AngularVelocity;
+import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj.simulation.DCMotorSim;
 import frc.robot.structure.structureOutput;
 
-/** Physics sim implementation of ArmIO using proper PID control. */
 public class ArmIOSim implements ArmIO {
 
-  // --- Simulation constants ---
-  private static final DCMotor ARM_MOTOR = DCMotor.getKrakenX60Foc(2);
-  private static final double ARM_MOI = 0.001;
-  private static final double GEAR_RATIO = ArmConstants.Pivot.gearRatio;
-
+  private static final DCMotor pivotGearbox = DCMotor.getKrakenX60Foc(2);
   private final DCMotorSim armSim;
 
-  // --- PID controller ---
-  private final PIDController pid = new PIDController(10.0, 0.0, 0.5);
+  private final ProfiledPIDController pid =
+      new ProfiledPIDController(
+          ArmConstants.Pivot.P,
+          ArmConstants.Pivot.I,
+          ArmConstants.Pivot.D,
+          new Constraints(
+              ArmConstants.Pivot.maxVelocity.in(RadiansPerSecond),
+              ArmConstants.Pivot.maxAcceleration.in(RadiansPerSecondPerSecond)));
 
-  private double setpointRotations = 0.0;
-  private double appliedVolts = 0.0;
+  private Voltage appliedVolts = Volts.of(0.0);
 
   public ArmIOSim() {
     armSim =
         new DCMotorSim(
-            LinearSystemId.createDCMotorSystem(ARM_MOTOR, ARM_MOI, GEAR_RATIO), ARM_MOTOR);
+            LinearSystemId.createDCMotorSystem(
+                pivotGearbox,
+                ArmConstants.Pivot.moi.in(KilogramSquareMeters),
+                1.0 / ArmConstants.Pivot.gearRatioMotorToOutput),
+            pivotGearbox);
 
     pid.setTolerance(0.01);
+    pid.setGoal(0.0);
   }
 
   @Override
   public void updateInputs(ArmIOInputs inputs) {
+    Angle pivotPosition = armSim.getAngularPosition();
+    AngularVelocity pivotVelocity = armSim.getAngularVelocity();
+    Voltage output = Volts.of(pid.calculate(pivotPosition.in(Radians)));
 
-    // --- PID CONTROL ---
-    double currentPos = armSim.getAngularPositionRotations();
-    double output = pid.calculate(currentPos, setpointRotations);
+    appliedVolts = Volts.of(MathUtil.clamp(output.in(Volts), -12.0, 12.0));
 
-    appliedVolts = MathUtil.clamp(output, -12.0, 12.0);
-
-    // --- SIM UPDATE ---
-    armSim.setInputVoltage(appliedVolts);
+    armSim.setInputVoltage(appliedVolts.in(Volts));
     armSim.update(0.02);
 
-    // --- STRUCTURE VISUALIZATION ---
-    structureOutput.setPivotMotorRotations(currentPos);
+    structureOutput.setPivotAngle(pivotPosition);
 
-    // --- INPUTS ---
     inputs.motorConnected = true;
-    inputs.armMotorRotations = currentPos;
-    inputs.armMotorVelocityRps = armSim.getAngularVelocityRadPerSec() / (2.0 * Math.PI);
-    inputs.appliedVolts = appliedVolts;
-    inputs.currentAmps = Math.abs(armSim.getCurrentDrawAmps());
+    inputs.pivotAngle = pivotPosition;
+    inputs.pivotVelocity = pivotVelocity;
+    inputs.pivotMotorVoltage = appliedVolts;
+    inputs.pivotMotorCurrent = Amps.of(armSim.getCurrentDrawAmps());
   }
 
   @Override
-  public void setPosition(double rotations) {
-    setpointRotations = rotations;
+  public void setPivotPosition(Angle angle) {
+    pid.setGoal(angle.in(Radians));
   }
 
   @Override
-  public void resetPosition(double rotations) {
-    armSim.setState(rotations * 2.0 * Math.PI, 0.0);
-    pid.reset();
-    setpointRotations = rotations;
+  public void resetPivotPosition(Angle angle) {
+    armSim.setState(angle.in(Radians), 0.0);
+    pid.reset(new State(armSim.getAngularPositionRad(), armSim.getAngularVelocityRadPerSec()));
   }
 }
